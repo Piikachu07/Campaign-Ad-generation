@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YES Bank — Project Architecture</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #1a2340;
+      letter-spacing: 0.04em;
+      margin-bottom: 32px;
+      text-transform: uppercase;
+    }
+
+    /* ── Outer wrapper ─────────────────────────────────── */
+    .diagram {
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 6px 40px rgba(0,0,0,0.12);
+      padding: 48px 56px;
+      display: grid;
+      grid-template-columns: 160px 1fr 200px;
+      gap: 0;
+      align-items: center;
+      max-width: 1180px;
+      width: 100%;
+      position: relative;
+    }
+
+    /* ══ LEFT COLUMN ══════════════════════════════════════ */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+
+    .user-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 32px;
+    }
+
+    .user-icon {
+      width: 56px; height: 56px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .user-icon svg { width: 52px; height: 52px; }
+
+    .node-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #1a2340;
+      text-align: center;
+      margin-top: 6px;
+      line-height: 1.3;
+    }
+    .node-sub {
+      font-size: 0.68rem;
+      color: #5a6a8a;
+      text-align: center;
+      margin-top: 3px;
+      line-height: 1.4;
+      max-width: 130px;
+    }
+
+    .inputs-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      align-items: stretch;
+      width: 100%;
+    }
+
+    /* Input nodes */
+    .input-node {
+      background: #f7f9fc;
+      border: 1.5px solid #cbd5e8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .input-node .icon {
+      width: 36px; height: 36px; flex-shrink: 0;
+      background: #e8edf8;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .input-node .icon svg { width: 20px; height: 20px; }
+
+    .input-node .text .title {
+      font-size: 0.79rem; font-weight: 700; color: #1a2340; line-height: 1.3;
+    }
+    .input-node .text .desc {
+      font-size: 0.65rem; color: #5a6a8a; margin-top: 2px; line-height: 1.4;
+    }
+
+    /* ══ MIDDLE COLUMN — dashed box ═══════════════════════ */
+    .middle-col {
+      position: relative;
+      margin: 0 24px;
+    }
+
+    .dashed-box {
+      border: 2px dashed #8899bb;
+      border-radius: 16px;
+      padding: 24px 28px 24px 28px;
+      position: relative;
+    }
+
+    .dashed-box-label {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      padding: 0 14px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #1a2340;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+
+    /* Inner grid of processing nodes */
+    .inner-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 20px 16px;
+      align-items: start;
+    }
+
+    /* Processing node (box inside dashed area) */
+    .proc-node {
+      background: #f7f9fc;
+      border: 1.5px solid #cbd5e8;
+      border-radius: 12px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .proc-node .picon {
+      width: 48px; height: 48px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .proc-node .picon svg { width: 44px; height: 44px; }
+
+    .proc-node .ptitle {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #1a2340;
+      line-height: 1.35;
+    }
+    .proc-node .psub {
+      font-size: 0.62rem;
+      color: #5a6a8a;
+      line-height: 1.45;
+    }
+
+    /* OR connector */
+    .or-node {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+    }
+    .or-circle {
+      width: 36px; height: 36px;
+      border: 2px solid #8899bb;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.68rem; font-weight: 800; color: #1a2340;
+      background: #fff;
+    }
+
+    /* Arrow connectors */
+    .arrows-layer {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none;
+    }
+
+    /* ══ RIGHT COLUMN ══════════════════════════════════════ */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .output-node {
+      background: #f7f9fc;
+      border: 1.5px solid #cbd5e8;
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .output-node .oicon {
+      width: 48px; height: 48px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .output-node .oicon svg { width: 44px; height: 44px; }
+
+    .output-node .otitle {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #1a2340;
+      line-height: 1.35;
+    }
+    .output-node .osub {
+      font-size: 0.62rem;
+      color: #5a6a8a;
+      line-height: 1.45;
+    }
+
+    /* ── Shared arrow styles (via SVG lines) ─────────────── */
+    .flow-svg {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    /* ── Connector lines between columns (absolute-positioned SVG overlay) */
+    .diagram-svg-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    /* ── Row layout for the main diagram ─────────────────── */
+    .row {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      width: 100%;
+    }
+
+    /* ── Connector segments using flex + pseudo borders ──── */
+    .h-arrow {
+      display: flex; align-items: center; color: #4a5a7a;
+      font-size: 16px; padding: 0 4px; flex-shrink: 0;
+    }
+    .h-line {
+      width: 28px; height: 2px; background: #6a7fa8; flex-shrink: 0;
+    }
+
+    /* ── Legend ────────────────────────────────────────────  */
+    .legend {
+      margin-top: 28px;
+      display: flex; gap: 28px; flex-wrap: wrap; justify-content: center;
+    }
+    .legend-item {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.72rem; color: #5a6a8a;
+    }
+    .legend-line {
+      width: 28px; height: 2px;
+    }
+    .legend-line.solid { background: #6a7fa8; }
+    .legend-line.dashed {
+      border-top: 2px dashed #8899bb; background: none; height: 0;
+    }
+
+    /* ── Highlight on hover for selectability ───────────── */
+    .proc-node:hover, .input-node:hover, .output-node:hover {
+      border-color: #3b5bdb;
+      background: #eef2ff;
+    }
+
+    /* ── Print-friendly ─────────────────────────────────── */
+    @media print {
+      body { background: white; padding: 0; }
+      .diagram { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>YES Bank Image Compositor — System Architecture</h1>
+
+<!--
+  ════════════════════════════════════════════════════════════════
+  DIAGRAM rendered purely in HTML so ALL text is selectable.
+  ════════════════════════════════════════════════════════════════
+-->
+<div class="diagram" id="main-diagram">
+
+  <!-- ══ LEFT COLUMN ══════════════════════════════════════════ -->
+  <div class="left-col">
+
+    <!-- User node -->
+    <div class="user-node">
+      <div class="user-icon">
+        <!-- Person SVG icon -->
+        <svg viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="26" cy="16" r="10" stroke="#2d4fa8" stroke-width="2.5" fill="#dde5f9"/>
+          <path d="M6 46c0-11 8.954-20 20-20s20 9 20 20" stroke="#2d4fa8" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+      <div class="node-label">User<br>(Authenticated)</div>
+      <div class="node-sub">System User with full permissions</div>
+    </div>
+
+    <!-- 4 Input nodes -->
+    <div class="inputs-col">
+
+      <!-- Image Input -->
+      <div class="input-node">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="3" width="20" height="18" rx="3" stroke="#2d4fa8" stroke-width="1.8" fill="#dde5f9"/>
+            <circle cx="8.5" cy="9.5" r="2" stroke="#2d4fa8" stroke-width="1.5"/>
+            <path d="M3 18l5-5 3 3 4-5 6 7" stroke="#2d4fa8" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="text">
+          <div class="title">Image Input</div>
+          <div class="desc">Source photograph or image data.</div>
+        </div>
+      </div>
+
+      <!-- Template Dropdown Box -->
+      <div class="input-node">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="3" width="20" height="14" rx="2.5" stroke="#2d4fa8" stroke-width="1.8" fill="#dde5f9"/>
+            <path d="M5 8h14M5 12h8" stroke="#2d4fa8" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M8 18l3 3 3-3" stroke="#2d4fa8" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="text">
+          <div class="title">Template Dropdown Box</div>
+          <div class="desc">User-selected predefined layout.</div>
+        </div>
+      </div>
+
+      <!-- Prompt Input -->
+      <div class="input-node">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M3 6h18M3 10h14M3 14h10M3 18h7" stroke="#2d4fa8" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="text">
+          <div class="title">Prompt Input</div>
+          <div class="desc">Semantic description for the LLM.</div>
+        </div>
+      </div>
+
+      <!-- Manual Text Input -->
+      <div class="input-node">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="4" width="20" height="16" rx="2.5" stroke="#2d4fa8" stroke-width="1.8" fill="#dde5f9"/>
+            <path d="M6 8h12M6 12h8M6 16h5" stroke="#2d4fa8" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="text">
+          <div class="title">Manual Text Input</div>
+          <div class="desc">Direct text entry for final box content.</div>
+        </div>
+      </div>
+
+    </div><!-- /inputs-col -->
+  </div><!-- /left-col -->
+
+
+  <!-- ══ MIDDLE COLUMN — DASHED PROCESSING BOX ════════════════ -->
+  <div class="middle-col">
+    <div class="dashed-box">
+      <div class="dashed-box-label">Internal Processing &amp; Stacking</div>
+
+      <div class="inner-grid">
+
+        <!-- Row 1, Col 1: Deterministic Stacking Engine -->
+        <div class="proc-node" style="grid-column:1; grid-row:1/3;">
+          <div class="picon">
+            <!-- Gears icon -->
+            <svg viewBox="0 0 44 44" fill="none">
+              <circle cx="16" cy="16" r="5" stroke="#2d4fa8" stroke-width="2" fill="#dde5f9"/>
+              <path d="M16 6v4M16 22v4M6 16h4M22 16h4M8.7 8.7l2.83 2.83M20.47 20.47l2.83 2.83M8.7 23.3l2.83-2.83M20.47 11.53l2.83-2.83" stroke="#2d4fa8" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="30" cy="30" r="4" stroke="#2d4fa8" stroke-width="2" fill="#dde5f9"/>
+              <path d="M30 22v4M30 34v4M22 30h4M34 30h4M24.7 24.7l2.83 2.83M32.47 32.47l2.83 2.83" stroke="#2d4fa8" stroke-width="1.8" stroke-linecap="round"/>
+              <!-- Stacked layers -->
+              <rect x="5" y="28" width="14" height="3" rx="1" fill="#aab8d8" opacity="0.7"/>
+              <rect x="5" y="33" width="14" height="3" rx="1" fill="#7a90be" opacity="0.8"/>
+            </svg>
+          </div>
+          <div class="ptitle">Deterministic Stacking Engine<br><span style="font-weight:400;font-size:0.68rem;">(Temp &amp; Image Stacking)</span></div>
+          <div class="psub">Stacks multiple images and applies template element scaling.</div>
+        </div>
+
+        <!-- Row 1, Col 2: LLM API -->
+        <div class="proc-node" style="grid-column:2; grid-row:1;">
+          <div class="picon">
+            <svg viewBox="0 0 44 44" fill="none">
+              <rect x="6" y="6" width="32" height="32" rx="8" fill="#dde5f9" stroke="#2d4fa8" stroke-width="2"/>
+              <text x="22" y="29" text-anchor="middle" font-size="16" font-weight="800" fill="#2d4fa8" font-family="Inter,sans-serif">AI</text>
+            </svg>
+          </div>
+          <div class="ptitle">LLM API</div>
+          <div class="psub">Generates text content using language models.</div>
+        </div>
+
+        <!-- Row 1, Col 3: OR connector -->
+        <div class="or-node" style="grid-column:3; grid-row:1; align-self:center;">
+          <div class="or-circle">OR</div>
+        </div>
+
+        <!-- Row 1–2, Col 4: Unified Text Pool -->
+        <div class="proc-node" style="grid-column:4; grid-row:1/3;">
+          <div class="picon">
+            <!-- Database/pool icon -->
+            <svg viewBox="0 0 44 44" fill="none">
+              <ellipse cx="22" cy="12" rx="13" ry="5" stroke="#2d4fa8" stroke-width="2" fill="#dde5f9"/>
+              <path d="M9 12v10c0 2.76 5.82 5 13 5s13-2.24 13-5V12" stroke="#2d4fa8" stroke-width="2"/>
+              <path d="M9 22v8c0 2.76 5.82 5 13 5s13-2.24 13-5v-8" stroke="#2d4fa8" stroke-width="2"/>
+            </svg>
+          </div>
+          <div class="ptitle">Unified Text Pool</div>
+          <div class="psub">Aggregated store for generated and manual text content.</div>
+        </div>
+
+        <!-- Row 2, Col 1: (stacking engine spans row 1–2, already set) -->
+
+        <!-- Row 2, Col 2: (empty — arrow pass-through) -->
+        <div style="grid-column:2; grid-row:2;"></div>
+
+        <!-- Row 2, Col 3: OR node for manual -->
+        <div style="grid-column:3; grid-row:2;"></div>
+
+      </div><!-- /inner-grid -->
+
+      <!-- Second row: CV Engine + Manual UI -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:20px;">
+
+        <!-- CV Text Placement Engine -->
+        <div class="proc-node">
+          <div class="picon">
+            <!-- Eye / CV icon -->
+            <svg viewBox="0 0 44 44" fill="none">
+              <ellipse cx="22" cy="22" rx="16" ry="10" stroke="#2d4fa8" stroke-width="2" fill="#dde5f9"/>
+              <circle cx="22" cy="22" r="5" stroke="#2d4fa8" stroke-width="2" fill="#aab8d8"/>
+              <circle cx="22" cy="22" r="2" fill="#2d4fa8"/>
+              <!-- dashed rectangle overlay -->
+              <rect x="12" y="14" width="20" height="16" rx="2" stroke="#2d4fa8" stroke-width="1.5" stroke-dasharray="3 2" fill="none"/>
+            </svg>
+          </div>
+          <div class="ptitle">CV Text Placement Engine</div>
+          <div class="psub">Uses Computer Vision to automatically position and size text boxes.</div>
+        </div>
+
+        <!-- Manual Placement UI -->
+        <div class="proc-node">
+          <div class="picon">
+            <!-- Monitor + pen icon -->
+            <svg viewBox="0 0 44 44" fill="none">
+              <rect x="4" y="6" width="28" height="20" rx="3" stroke="#2d4fa8" stroke-width="2" fill="#dde5f9"/>
+              <path d="M12 30h14M19 26v4" stroke="#2d4fa8" stroke-width="2" stroke-linecap="round"/>
+              <path d="M32 24l6-6-4-4-6 6v4h4z" stroke="#2d4fa8" stroke-width="1.5" fill="#aab8d8"/>
+            </svg>
+          </div>
+          <div class="ptitle">Manual Placement UI</div>
+          <div class="psub">Allows user to define text box locations and assign text pool content.</div>
+        </div>
+
+      </div>
+
+    </div><!-- /dashed-box -->
+  </div><!-- /middle-col -->
+
+
+  <!-- ══ RIGHT COLUMN — OUTPUTS ════════════════════════════════ -->
+  <div class="right-col">
+
+    <!-- Final Output 1 -->
+    <div class="output-node">
+      <div class="oicon">
+        <!-- Document icon -->
+        <svg viewBox="0 0 44 44" fill="none">
+          <rect x="8" y="4" width="24" height="32" rx="3" stroke="#2d4fa8" stroke-width="2" fill="#dde5f9"/>
+          <path d="M14 12h16M14 18h16M14 24h10" stroke="#2d4fa8" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M28 2l8 8h-6a2 2 0 01-2-2V2z" fill="#aab8d8" stroke="#2d4fa8" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="otitle">Final Output<br><span style="font-weight:500;">(Stacked Image CV-Placed)</span></div>
+      <div class="osub">Automated assembly and formatting.</div>
+    </div>
+
+    <!-- Final Output 2 -->
+    <div class="output-node">
+      <div class="oicon">
+        <svg viewBox="0 0 44 44" fill="none">
+          <rect x="8" y="4" width="24" height="32" rx="3" stroke="#2d4fa8" stroke-width="2" fill="#dde5f9"/>
+          <path d="M14 12h16M14 18h16M14 24h10" stroke="#2d4fa8" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M28 2l8 8h-6a2 2 0 01-2-2V2z" fill="#aab8d8" stroke="#2d4fa8" stroke-width="1.5"/>
+          <!-- Pencil overlay for "manual" -->
+          <path d="M30 34l6-6-3-3-6 6v3h3z" fill="#7a90be" stroke="#2d4fa8" stroke-width="1.2"/>
+        </svg>
+      </div>
+      <div class="otitle">Final Output<br><span style="font-weight:500;">(Stacked Image Manual Box Creation)</span></div>
+      <div class="osub">User-directed layout and text control.</div>
+    </div>
+
+  </div><!-- /right-col -->
+
+</div><!-- /diagram -->
+
+
+<!-- ══ FLOW DESCRIPTION (selectable text beneath diagram) ══════════════════ -->
+<div style="max-width:1180px; width:100%; margin-top:36px; background:#fff; border-radius:16px;
+            box-shadow:0 4px 24px rgba(0,0,0,0.09); padding:36px 48px;">
+
+  <h2 style="font-size:0.95rem; font-weight:800; color:#1a2340; letter-spacing:0.05em;
+             text-transform:uppercase; margin-bottom:24px; border-bottom:2px solid #e0e6f0; padding-bottom:12px;">
+    Complete Data Flow — Step by Step
+  </h2>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px 40px;">
+
+    <!-- Flow step 1 -->
+    <div style="display:flex; gap:14px;">
+      <div style="min-width:30px; height:30px; background:#3b5bdb; color:#fff; border-radius:50%;
+                  display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">1</div>
+      <div>
+        <div style="font-size:0.82rem; font-weight:700; color:#1a2340;">User (Authenticated)</div>
+        <div style="font-size:0.72rem; color:#5a6a8a; margin-top:3px; line-height:1.55;">
+          System user with full permissions submits inputs via the web interface.
+        </div>
+      </div>
+    </div>
+
+    <!-- Flow step 2 -->
+    <div style="display:flex; gap:14px;">
+      <div style="min-width:30px; height:30px; background:#3b5bdb; color:#fff; border-radius:50%;
+                  display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">2</div>
+      <div>
+        <div style="font-size:0.82rem; font-weight:700; color:#1a2340;">Image Input &amp; Template Dropdown Box</div>
+        <div style="font-size:0.72rem; color:#5a6a8a; margin-top:3px; line-height:1.55;">
+          User uploads a source photograph and selects a predefined banner template from the dropdown.
+          Both feed into the Deterministic Stacking Engine.
+        </div>
+      </div>
+    </div>
+
+    <!-- Flow step 3 -->
+    <div style="display:flex; gap:14px;">
+      <div style="min-width:30px; height:30px; background:#3b5bdb; color:#fff; border-radius:50%;
+                  display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">3</div>
+      <div>
+        <div style="font-size:0.82rem; font-weight:700; color:#1a2340;">Deterministic Stacking Engine</div>
+        <div style="font-size:0.72rem; color:#5a6a8a; margin-top:3px; line-height:1.55;">
+          Combines the uploaded image with the selected template layers (Temp &amp; Image Stacking).
+          Applies element scaling to produce a single composited base image.
+        </div>
+      </div>
+    </div>
+
+    <!-- Flow step 4 -->
+    <div style="display:flex; gap:14px;">
+      <div style="min-width:30px; height:30px; background:#3b5bdb; color:#fff; border-radius:50%;
+                  display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">4</div>
+      <div>
+        <div style="font-size:0.82rem; font-weight:700; color:#1a2340;">Prompt Input → LLM API</div>
+        <div style="font-size:0.72rem; color:#5a6a8a; margin-top:3px; line-height:1.55;">
+          User optionally provides a semantic description (prompt). The LLM API generates
+          marketing copy / text content from that prompt.
+        </div>
+      </div>
+    </div>
+
+    <!-- Flow step 5 -->
+    <div style="display:flex; gap:14px;">
+      <div style="min-width:30px; height:30px; background:#3b5bdb; color:#fff; border-radius:50%;
+                  display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">5</div>
+      <div>
+        <div style="font-size:0.82rem; font-weight:700; color:#1a2340;">Manual Text Input (OR) LLM Output → Unified Text Pool</div>
+        <div style="font-size:0.72rem; color:#5a6a8a; margin-top:3px; line-height:1.55;">
+          Text arrives from <em>either</em> the LLM API output <em>or</em> direct Manual Text Input.
+          Both streams merge into the Unified Text Pool — the central store for all text content.
+        </div>
+      </div>
+    </div>
+
+    <!-- Flow step 6 -->
+    <div style="display:flex; gap:14px;">
+      <div style="min-width:30px; height:30px; background:#3b5bdb; color:#fff; border-radius:50%;
+                  display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">6</div>
+      <div>
+        <div style="font-size:0.82rem; font-weight:700; color:#1a2340;">CV Text Placement Engine</div>
+        <div style="font-size:0.72rem; color:#5a6a8a; margin-top:3px; line-height:1.55;">
+          Uses OpenCV saliency detection to identify the emptiest (least busy) region of the
+          composited image, then automatically positions and sizes the text boxes from the pool.
+          Produces <strong>Output 1</strong>.
+        </div>
+      </div>
+    </div>
+
+    <!-- Flow step 7 -->
+    <div style="display:flex; gap:14px;">
+      <div style="min-width:30px; height:30px; background:#3b5bdb; color:#fff; border-radius:50%;
+                  display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">7</div>
+      <div>
+        <div style="font-size:0.82rem; font-weight:700; color:#1a2340;">Manual Placement UI</div>
+        <div style="font-size:0.72rem; color:#5a6a8a; margin-top:3px; line-height:1.55;">
+          Alternative path — the user draws rectangles directly on the canvas to define text box
+          positions, then assigns text from the pool to each box. Produces <strong>Output 2</strong>.
+        </div>
+      </div>
+    </div>
+
+    <!-- Flow step 8 -->
+    <div style="display:flex; gap:14px;">
+      <div style="min-width:30px; height:30px; background:#3b5bdb; color:#fff; border-radius:50%;
+                  display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">8</div>
+      <div>
+        <div style="font-size:0.82rem; font-weight:700; color:#1a2340;">Final Outputs — Download</div>
+        <div style="font-size:0.72rem; color:#5a6a8a; margin-top:3px; line-height:1.55;">
+          <strong>Output 1 — Stacked Image CV-Placed:</strong> fully automated assembly and formatting.<br>
+          <strong>Output 2 — Stacked Image Manual Box Creation:</strong> user-directed layout and text control.<br>
+          Both available for lossless PNG or high-quality JPEG download.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══ NODE REFERENCE TABLE (fully selectable) ════════════════════════════ -->
+<div style="max-width:1180px; width:100%; margin-top:24px; background:#fff; border-radius:16px;
+            box-shadow:0 4px 24px rgba(0,0,0,0.09); padding:36px 48px;">
+
+  <h2 style="font-size:0.95rem; font-weight:800; color:#1a2340; letter-spacing:0.05em;
+             text-transform:uppercase; margin-bottom:20px; border-bottom:2px solid #e0e6f0; padding-bottom:12px;">
+    Node Reference
+  </h2>
+
+  <table style="width:100%; border-collapse:collapse; font-size:0.77rem;">
+    <thead>
+      <tr style="background:#f0f4ff;">
+        <th style="text-align:left; padding:10px 14px; color:#1a2340; font-weight:700; border-bottom:2px solid #d0d8f0;">Node</th>
+        <th style="text-align:left; padding:10px 14px; color:#1a2340; font-weight:700; border-bottom:2px solid #d0d8f0;">Zone</th>
+        <th style="text-align:left; padding:10px 14px; color:#1a2340; font-weight:700; border-bottom:2px solid #d0d8f0;">Description</th>
+        <th style="text-align:left; padding:10px 14px; color:#1a2340; font-weight:700; border-bottom:2px solid #d0d8f0;">Feeds Into</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="border-bottom:1px solid #e8edf8;">
+        <td style="padding:10px 14px; font-weight:600; color:#1a2340;">User (Authenticated)</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">External</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">System user with full permissions who drives all inputs</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">All input nodes</td>
+      </tr>
+      <tr style="border-bottom:1px solid #e8edf8; background:#fafbff;">
+        <td style="padding:10px 14px; font-weight:600; color:#1a2340;">Image Input</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Input</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Source photograph or image data uploaded by the user</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Deterministic Stacking Engine</td>
+      </tr>
+      <tr style="border-bottom:1px solid #e8edf8;">
+        <td style="padding:10px 14px; font-weight:600; color:#1a2340;">Template Dropdown Box</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Input</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">User-selected predefined banner layout/template</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Deterministic Stacking Engine</td>
+      </tr>
+      <tr style="border-bottom:1px solid #e8edf8; background:#fafbff;">
+        <td style="padding:10px 14px; font-weight:600; color:#1a2340;">Prompt Input</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Input</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Semantic description / instruction for the language model</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">LLM API</td>
+      </tr>
+      <tr style="border-bottom:1px solid #e8edf8;">
+        <td style="padding:10px 14px; font-weight:600; color:#1a2340;">Manual Text Input</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Input</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Direct text entry for final box content (bypasses LLM)</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Unified Text Pool</td>
+      </tr>
+      <tr style="border-bottom:1px solid #e8edf8; background:#fafbff;">
+        <td style="padding:10px 14px; font-weight:600; color:#1a2340;">Deterministic Stacking Engine</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Internal Processing</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Stacks images + template layers, applies scaling</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">CV Engine + Manual UI</td>
+      </tr>
+      <tr style="border-bottom:1px solid #e8edf8;">
+        <td style="padding:10px 14px; font-weight:600; color:#1a2340;">LLM API</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Internal Processing</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Language model that generates text from the prompt</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Unified Text Pool</td>
+      </tr>
+      <tr style="border-bottom:1px solid #e8edf8; background:#fafbff;">
+        <td style="padding:10px 14px; font-weight:600; color:#1a2340;">Unified Text Pool</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Internal Processing</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Aggregated store for both LLM-generated and manually entered text</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">CV Engine + Manual UI</td>
+      </tr>
+      <tr style="border-bottom:1px solid #e8edf8;">
+        <td style="padding:10px 14px; font-weight:600; color:#1a2340;">CV Text Placement Engine</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Internal Processing</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">OpenCV saliency analysis → auto-positions &amp; sizes text boxes</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Final Output 1</td>
+      </tr>
+      <tr style="border-bottom:1px solid #e8edf8; background:#fafbff;">
+        <td style="padding:10px 14px; font-weight:600; color:#1a2340;">Manual Placement UI</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Internal Processing</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Canvas where user draws rectangles and assigns text pool content</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Final Output 2</td>
+      </tr>
+      <tr style="border-bottom:1px solid #e8edf8;">
+        <td style="padding:10px 14px; font-weight:600; color:#1a2340;">Final Output — CV-Placed</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Output</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Automated assembly and formatting; downloadable PNG/JPEG</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">—</td>
+      </tr>
+      <tr style="background:#fafbff;">
+        <td style="padding:10px 14px; font-weight:600; color:#1a2340;">Final Output — Manual Box</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">Output</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">User-directed layout and text control; downloadable PNG/JPEG</td>
+        <td style="padding:10px 14px; color:#5a6a8a;">—</td>
+      </tr>
+    </tbody>
+  </table>
+
+</div>
+
+<div style="margin-top:24px; font-size:0.7rem; color:#8899bb; text-align:center; padding-bottom:32px;">
+  YES Bank Image Compositor · Architecture Diagram · All text is selectable and copyable
+</div>
+
+</body>
+</html>

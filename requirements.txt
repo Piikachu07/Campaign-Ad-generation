@@ -1,0 +1,10 @@
+streamlit==1.32.2
+cloudinary==1.39.0
+requests==2.31.0
+pillow==10.2.0
+python-dotenv==1.0.1
+huggingface_hub
+opencv-contrib-python-headless
+numpy
+groq
+streamlit-drawable-canvas
